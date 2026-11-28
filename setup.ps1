@@ -102,6 +102,9 @@ if (-not (Test-Path "$yaziConfig\flavors")) {
     git clone https://github.com/yazi-rs/flavors.git "$yaziConfig\flavors"
 }
 Copy-Item "$scriptDir\theme.toml" "$yaziConfig\" -Force
+# `y` also copies the selected files to the Windows clipboard (see yazi\keymap.toml)
+Copy-Item "$scriptDir\yazi\keymap.toml" "$yaziConfig\" -Force
+Copy-Item "$scriptDir\yazi\copy-to-clipboard.ps1" "$yaziConfig\" -Force
 
 Write-Host "Installing rustup"
 Install-ScoopApp -Name rustup -CheckCommand rustup
