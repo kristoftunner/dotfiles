@@ -1,0 +1,8 @@
+# yazi's preset `edit` opener only honours $EDITOR on unix; on Windows it
+# hardcodes VS Code. Use $EDITOR (nvim, set by setup.ps1) everywhere.
+# `%%` is a literal `%`, so on Windows cmd receives and expands %EDITOR%.
+[opener]
+edit = [
+	{ run = "${EDITOR:-vi} %s", desc = "$EDITOR", for = "unix",    block = true },
+	{ run = "%%EDITOR%% %s",    desc = "$EDITOR", for = "windows", block = true },
+]

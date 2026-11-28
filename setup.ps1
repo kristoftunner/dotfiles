@@ -53,6 +53,7 @@ Install-ScoopApp -Name less -CheckCommand less
 
 Write-Host "Installing exports"
 Copy-Item "$scriptDir\user_exports" "$HOME\.user_exports" -Force
+# used by yazi's `edit` opener (see yazi\yazi.toml)
 [Environment]::SetEnvironmentVariable("EDITOR", "nvim", "User")
 $env:EDITOR = "nvim"
 
@@ -102,6 +103,8 @@ if (-not (Test-Path "$yaziConfig\flavors")) {
     git clone https://github.com/yazi-rs/flavors.git "$yaziConfig\flavors"
 }
 Copy-Item "$scriptDir\theme.toml" "$yaziConfig\" -Force
+# open files for editing with $EDITOR (nvim) instead of yazi's Windows default, VS Code
+Copy-Item "$scriptDir\yazi\yazi.toml" "$yaziConfig\" -Force
 # `y` also copies the selected files to the Windows clipboard (see yazi\keymap.toml)
 Copy-Item "$scriptDir\yazi\keymap.toml" "$yaziConfig\" -Force
 Copy-Item "$scriptDir\yazi\copy-to-clipboard.ps1" "$yaziConfig\" -Force
