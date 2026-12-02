@@ -26,9 +26,22 @@ echo "Installing gdb config"
 cp $script_dir/.gdbinit ~/.gdbinit
 cp $script_dir/.inputrc ~/.inputrc
 
-echo "Installing tmux"
+echo "Installing apt packages (tmux, fd, ripgrep, less, ...)"
 sudo apt update
-sudo apt install install tmux fd-find libfuse2 xclip xsel fd-find ripgrep bvi -y
+sudo apt install -y tmux fd-find ripgrep less libfuse2 xclip xsel bvi
+# Debian/Ubuntu ship fd as `fdfind` to avoid a name clash; expose it as `fd`
+mkdir -p ~/.local/bin
+if command -v fdfind >/dev/null 2>&1 && ! command -v fd >/dev/null 2>&1; then
+  ln -sf "$(command -v fdfind)" ~/.local/bin/fd
+fi
+for cmd in fd rg less; do
+  if ! command -v "$cmd" >/dev/null 2>&1 && [ ! -x ~/.local/bin/"$cmd" ]; then
+    echo "Failed to install $cmd"
+    failed_installs="$failed_installs $cmd"
+  fi
+done
+
+echo "Installing tmux"
 git clone https://github.com/tmux-plugins/tpm ~/.tmux/plugins/tpm
 cp $script_dir/.tmux.conf ~/.tmux.conf
 

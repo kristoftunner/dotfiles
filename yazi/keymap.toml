@@ -1,0 +1,8 @@
+# yazi's own `y` only fills yazi's internal yank buffer. On Windows, also put
+# the selected (or hovered) files on the system clipboard.
+# `%%` is a literal `%`, so cmd sees %APPDATA%.
+[[mgr.prepend_keymap]]
+on   = "y"
+run  = [ 'shell -- powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "%%APPDATA%%\yazi\config\copy-to-clipboard.ps1" %s', "yank" ]
+desc = "Yank selected files (and copy them to the system clipboard)"
+for  = "windows"

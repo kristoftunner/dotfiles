@@ -35,11 +35,25 @@ if (-not (Get-Command scoop -ErrorAction SilentlyContinue)) {
     Invoke-RestMethod -Uri https://get.scoop.sh | Invoke-Expression
 }
 
+Write-Host "Installing git"
+# also provides file.exe, which yazi uses for mime-type detection
+Install-ScoopApp -Name git -CheckCommand git
+
 Write-Host "Installing fzf"
 Install-ScoopApp -Name fzf -CheckCommand fzf
 
+Write-Host "Installing fd"
+Install-ScoopApp -Name fd -CheckCommand fd
+
+Write-Host "Installing ripgrep"
+Install-ScoopApp -Name ripgrep -CheckCommand rg
+
+Write-Host "Installing less"
+Install-ScoopApp -Name less -CheckCommand less
+
 Write-Host "Installing exports"
 Copy-Item "$scriptDir\user_exports" "$HOME\.user_exports" -Force
+# used by yazi's `edit` opener (see yazi\yazi.toml)
 [Environment]::SetEnvironmentVariable("EDITOR", "nvim", "User")
 $env:EDITOR = "nvim"
 
@@ -59,12 +73,41 @@ Copy-Item "$scriptDir\.vimrc" "$HOME\.vimrc" -Force
 Write-Host "Installing yazi"
 Install-ScoopApp -Name yazi -CheckCommand yazi
 
+# optional dependencies recommended by the yazi docs (fd/rg/fzf/zoxide are installed above)
+Install-ScoopApp -Name 7zip -CheckCommand 7z
+Install-ScoopApp -Name jq -CheckCommand jq
+Install-ScoopApp -Name poppler -CheckCommand pdftoppm
+Install-ScoopApp -Name ffmpeg -CheckCommand ffmpeg
+Install-ScoopApp -Name resvg -CheckCommand resvg
+Install-ScoopApp -Name imagemagick -CheckCommand magick
+
+# yazi needs file(1) for mime-type detection. The docs recommend using the
+# file.exe bundled with Git for Windows (scoop's `file` package mishandles
+# unicode filenames) and pointing YAZI_FILE_ONE at it.
+$scoopRoot = if ($env:SCOOP) { $env:SCOOP } else { "$HOME\scoop" }
+$fileExe = @(
+    "$scoopRoot\apps\git\current\usr\bin\file.exe",
+    "$env:ProgramFiles\Git\usr\bin\file.exe"
+) | Where-Object { Test-Path $_ } | Select-Object -First 1
+if ($fileExe) {
+    [Environment]::SetEnvironmentVariable("YAZI_FILE_ONE", $fileExe, "User")
+    $env:YAZI_FILE_ONE = $fileExe
+    Write-Host "Set YAZI_FILE_ONE to $fileExe"
+} else {
+    Write-Warning "Could not find Git's file.exe; yazi will fall back to extension-based mime detection"
+}
+
 $yaziConfig = "$env:APPDATA\yazi\config"
 New-Item -ItemType Directory -Force -Path $yaziConfig | Out-Null
 if (-not (Test-Path "$yaziConfig\flavors")) {
     git clone https://github.com/yazi-rs/flavors.git "$yaziConfig\flavors"
 }
 Copy-Item "$scriptDir\theme.toml" "$yaziConfig\" -Force
+# open files for editing with $EDITOR (nvim) instead of yazi's Windows default, VS Code
+Copy-Item "$scriptDir\yazi\yazi.toml" "$yaziConfig\" -Force
+# `y` also copies the selected files to the Windows clipboard (see yazi\keymap.toml)
+Copy-Item "$scriptDir\yazi\keymap.toml" "$yaziConfig\" -Force
+Copy-Item "$scriptDir\yazi\copy-to-clipboard.ps1" "$yaziConfig\" -Force
 
 Write-Host "Installing rustup"
 Install-ScoopApp -Name rustup -CheckCommand rustup
