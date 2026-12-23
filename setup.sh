@@ -5,7 +5,7 @@ echo "Installing fzf"
 git clone --depth 1 https://github.com/junegunn/fzf.git ~/.fzf
 ~/.fzf/install
 
-cp $script_dir/exports ~/.exports
+cp $script_dir/user_exports ~/.exports
 echo "source ~/.exports" >> ~/.bashrc
 echo "export PATH=~/.local/bin:\$PATH" >> ~/.bashrc
 source ~/.bashrc
