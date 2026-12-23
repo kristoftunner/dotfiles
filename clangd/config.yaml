@@ -1,0 +1,12 @@
+# User-level clangd config, only applied to FAST sources
+If:
+  PathMatch: .*/modules/parking/sil/FAST/.*
+CompileFlags:
+  # the build uses g++, where `, ##__VA_ARGS__` (log.h LOG_* macros) is accepted; clang turns it into an error with
+  # -pedantic-errors/-Werror and hits the 20 error limit ("too many errors emitted") before reaching the real code
+  Remove: [-pedantic-errors, -Werror]
+  Add:
+    - -Wno-gnu-zero-variadic-macro-arguments
+    - -ferror-limit=0
+    - -include
+    - /home/uie81235/.config/clangd/nullptr_t_compat.h

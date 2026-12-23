@@ -19,6 +19,10 @@ rm -rf ~/.local/share/nvim
 mkdir ~/.config
 ln -s "$(realpath "$script_dir/nvim")" ~/.config/nvim
 
+echo "Installing clangd config"
+rm -rf ~/.config/clangd
+ln -s "$(realpath "$script_dir/clangd")" ~/.config/clangd
+
 echo "Installing vimrc"
 cp $script_dir/.vimrc ~/.vimrc
 
