@@ -32,7 +32,7 @@ cp $script_dir/.inputrc ~/.inputrc
 
 echo "Installing apt packages (tmux, fd, ripgrep, less, ...)"
 sudo apt update
-sudo apt install -y tmux fd-find ripgrep less libfuse2 xclip xsel bvi
+sudo apt install -y tmux fd-find ripgrep less libfuse2 xclip xsel bvi unzip
 # Debian/Ubuntu ship fd as `fdfind` to avoid a name clash; expose it as `fd`
 mkdir -p ~/.local/bin
 if command -v fdfind >/dev/null 2>&1 && ! command -v fd >/dev/null 2>&1; then
@@ -67,12 +67,18 @@ if ! command -v cargo >/dev/null 2>&1; then
   exit 1
 fi
 
-# `yazi-build` normally installs yazi-fm/yazi-cli via a nested `cargo install`
-# whose output goes straight to the tty and whose exit status is never checked,
-# so it silently no-ops when run non-interactively (e.g. from this script).
-# Set YAZI_CRATE_BUILD and install yazi-fm/yazi-cli directly instead.
-YAZI_CRATE_BUILD=1 cargo install --force --locked --git https://github.com/sxyazi/yazi.git --tag v26.1.4 yazi-fm yazi-cli
-if ! command -v yazi >/dev/null 2>&1; then
+# Use the prebuilt release instead of compiling from source: the cargo build
+# takes many minutes with little output and looks like a hang.
+YAZI_VERSION="v26.1.4"
+yazi_tmp="$(mktemp -d)"
+if curl -sSfL --connect-timeout 15 --max-time 300 \
+  "https://github.com/sxyazi/yazi/releases/download/${YAZI_VERSION}/yazi-x86_64-unknown-linux-gnu.zip" \
+  -o "$yazi_tmp/yazi.zip" </dev/null &&
+  unzip -q -o "$yazi_tmp/yazi.zip" -d "$yazi_tmp"; then
+  install -m 755 "$yazi_tmp"/yazi-x86_64-unknown-linux-gnu/yazi "$yazi_tmp"/yazi-x86_64-unknown-linux-gnu/ya ~/.local/bin/
+fi
+rm -rf "$yazi_tmp"
+if ! ~/.local/bin/yazi --version >/dev/null 2>&1; then
   echo "Failed to install yazi"
   failed_installs="$failed_installs yazi"
 fi
@@ -82,9 +88,12 @@ git clone https://github.com/yazi-rs/flavors.git ~/.config/yazi/flavors
 cp $script_dir/theme.toml ~/.config/yazi/
 
 echo "Install atuin"
-curl -LsSf https://setup.atuin.sh | sh -s -- --non-interactive
-if [ $? -ne 0 ]; then
-  echo "Failed to install autin"
+# stdin is closed so `atuin setup` can never block waiting for input
+atuin_script="$(mktemp)"
+if ! { curl -LsSf --connect-timeout 15 https://setup.atuin.sh -o "$atuin_script" &&
+  timeout 300 sh "$atuin_script" --non-interactive </dev/null; }; then
+  echo "Failed to install atuin"
+  failed_installs="$failed_installs atuin"
 fi
 
 echo "Installing aliases"
